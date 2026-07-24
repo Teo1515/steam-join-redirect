@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+  <html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Присоединение к игре…</title>
+    <style>
+      :root {
+        --bg: #0f1115;
+      --card: #171a21;
+      --card2: #1b2028;
+      --text: #e6e8eb;
+              --muted: #9aa4b2;
+      --accent: #4b8bff;
+      --accent-hover: #3d78e0;
+      --steam: #66c0f4;
+      --border: #262b34;
+}
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+            background: radial-gradient(1200px 600px at 50% -10%, #1a2330 0%, var(--bg) 60%);
+      color: var(--text);
+      font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+      padding: 24px;
+}
+    .card {
+            width: 100%; max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+      text-align: center;
+}
+    .logo {
+            width: 56px; height: 56px; margin: 0 auto 18px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #1b2838, #2a475e);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px;
+}
+    h1 { font-size: 20px; margin: 0 0 6px; font-weight: 650; }
+    .game { color: var(--steam); font-weight: 700; }
+    .sub { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 0 22px; }
+    .spinner {
+            width: 34px; height: 34px; margin: 8px auto 20px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .fallback { display: none; }
+    .fallback.show { display: block; }
+    .btn {
+            display: block; width: 100%;
+      padding: 13px 16px; margin: 10px 0 0;
+      border: 0; border-radius: 10px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      text-decoration: none; color: #fff;
+            transition: background .15s ease, transform .05s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-ghost {
+            background: transparent; color: var(--muted);
+      border: 1px solid var(--border);
+}
+    .btn-ghost:hover { color: var(--text); border-color: #384150; }
+    .hint { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.5; }
+    .err { color: #ffb4b4; font-size: 14px; }
+          code { background: var(--card2); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+  </style>
+</head>
+    <body>
+      <div class="card">
+        <div class="logo">🎮</div>
+
+        <!-- Состояние: пытаемся запустить -->
+        <div id="launching">
+          <h1>Открываем <span class="game" id="game-name">игру</span>…</h1>
+          <p class="sub">Запускаем Steam и присоединяем вас к лобби.<br>Если появится окно «Открыть Steam?» — нажмите «Открыть».</p>
+      <div class="spinner"></div>
+        </div>
+
+        <!-- Состояние: не сработало автоматически -->
+    <div id="fallback" class="fallback">
+          <h1>Готовы присоединиться?</h1>
+          <p class="sub">Steam не открылся сам. Нажмите кнопку ниже — если Steam установлен, вы попадёте прямо в лобби.</p>
+          <a class="btn btn-primary" id="retry-btn" href="#">Открыть в Steam</a>
+          <a class="btn btn-ghost" href="https://store.steampowered.com/about/" target="_blank" rel="noopener">Скачать Steam</a>
+          <p class="hint">Присоединиться можно, только если вы в друзьях у пригласившего в Steam и лобби открыто для друзей.</p>
+        </div>
+
+        <!-- Состояние: битая ссылка -->
+        <div id="broken" class="fallback">
+          <h1>Ссылка на лобби недействительна 😕</h1>
+          <p class="sub err" id="broken-msg">Не удалось разобрать ссылку приглашения.</p>
+          <a class="btn btn-ghost" href="https://store.steampowered.com/about/" target="_blank" rel="noopener">Скачать Steam</a>
+        </div>
+      </div>
+
+      <script>
+        (function () {
+          var params = new URLSearchParams(location.search);
+
+      // Приоритет: готовый steam:// url. Иначе собираем из частей.
+      var steamUrl = params.get("url");
+      if (!steamUrl) {
+        var appid   = params.get("appid");
+        var lobbyid = params.get("lobbyid");
+        var steamid = params.get("steamid");
+        if (appid && lobbyid && steamid) {
+          steamUrl = "steam://joinlobby/" + appid + "/" + lobbyid + "/" + steamid;
+        }
+      }
+
+      var gameName = params.get("game");
+      if (gameName) {
+        document.getElementById("game-name").textContent = gameName;
+        document.title = "Присоединение — " + gameName;
+      }
+
+      var launchingEl = document.getElementById("launching");
+      var fallbackEl  = document.getElementById("fallback");
+      var brokenEl    = document.getElementById("broken");
+      var retryBtn    = document.getElementById("retry-btn");
+
+      function show(el) { el.classList.add("show"); }
+      function hide(el) { el.style.display = "none"; }
+
+      // Валидация: должен быть именно steam:// протокол
+      function isValidSteamUrl(u) {
+                return typeof u === "string" && /^steam:\/\/[^\s]+$/i.test(u);
+      }
+
+      if (!isValidSteamUrl(steamUrl)) {
+        hide(launchingEl);
+        show(brokenEl);
+        if (steamUrl) {
+          document.getElementById("broken-msg").textContent =
+                        "Ссылка не похожа на steam:// приглашение.";
+        }
+        return;
+      }
+
+      retryBtn.setAttribute("href", steamUrl);
+
+      // Пытаемся запустить протокол
+      function launch() {
+                // Основной способ — назначение location. Работает в большинстве браузеров.
+        window.location.href = steamUrl;
+      }
+
+      // Определяем успех: если вкладка потеряла фокус/видимость,
+      // значит внешнее приложение (Steam / диалог ОС) перехватило управление.
+      var handedOff = false;
+      function markHandoff() { handedOff = true; }
+      document.addEventListener("visibilitychange", function () {
+                if (document.hidden) markHandoff();
+      });
+      window.addEventListener("blur", markHandoff);
+      window.addEventListener("pagehide", markHandoff);
+
+      launch();
+
+      // Через 1.5 сек: если управление не ушло — показываем fallback.
+      setTimeout(function () {
+        if (handedOff) return; // Steam открылся — оставляем экран запуска
+        hide(launchingEl);
+        show(fallbackEl);
+      }, 1500);
+  })();
+  </script>
+    </body>
+    </html>
